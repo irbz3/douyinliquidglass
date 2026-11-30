@@ -110,7 +110,16 @@ static void DYDeepCleanBackground(UIView *target, DYGlassView *glass) {
         objc_setAssociatedObject(target, kBgColorKey, bg, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         target.backgroundColor = [UIColor clearColor];
     }
-    // layer 级背景色也清掉（原生有时把背景画在 layer.backgroundColor 上）
+    // layer 级背景色也清掉（原生有时把背景画在 layer.backgroundColor 上）。
+    // 保存原值，卸载/热重载时完整恢复；NSNull 表示原值为 nil。
+    if (!objc_getAssociatedObject(target, kLayerBgColorKey)) {
+        CGColorRef originalLayerColor = target.layer.backgroundColor;
+        id savedLayerColor = originalLayerColor
+            ? (id)[UIColor colorWithCGColor:originalLayerColor]
+            : (id)[NSNull null];
+        objc_setAssociatedObject(target, kLayerBgColorKey, savedLayerColor,
+                                 OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
     target.layer.backgroundColor = [UIColor clearColor].CGColor;
 
     // 2) 图层层：铺满的深色渐变 / 纯色底 / 背景图 / 暗色大块
@@ -496,6 +505,20 @@ void DYRemoveAllGlass(void) {
         if (bg) {
             target.backgroundColor = bg;
             objc_setAssociatedObject(target, kBgColorKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+
+        id savedLayerColor = objc_getAssociatedObject(target, kLayerBgColorKey);
+        if (savedLayerColor) {
+            target.layer.backgroundColor = (savedLayerColor == [NSNull null])
+                ? NULL : ((UIColor *)savedLayerColor).CGColor;
+            objc_setAssociatedObject(target, kLayerBgColorKey, nil,
+                                     OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+        NSNumber *savedMasks = objc_getAssociatedObject(target, kMasksKey);
+        if (savedMasks) {
+            target.layer.masksToBounds = savedMasks.boolValue;
+            objc_setAssociatedObject(target, kMasksKey, nil,
+                                     OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         }
 
         NSArray *hidden = objc_getAssociatedObject(target, kHiddenViewsKey);
