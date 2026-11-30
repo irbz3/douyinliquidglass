@@ -63,26 +63,40 @@ static NSInteger DYHitKind(UIView *v) {
 - (void)dy_didMoveToWindow;
 @end
 
+static void DYTryApplyGlass(UIView *view) {
+    if (!view || !view.window) return;
+    @try {
+        // 系统 UI 与玻璃内部视图不参与识别。
+        NSString *cls = NSStringFromClass(view.class);
+        if ([cls hasPrefix:@"UI"] || [cls hasPrefix:@"_UI"]) return;
+        NSInteger kind = DYHitKind(view);
+        if (kind > 0) DYApplyGlassToView(view, kind);
+    } @catch (__unused NSException *e) {
+        // 插件异常不得影响抖音原生布局。
+    }
+}
+
 @implementation UIView (DouyinLiquidGlass)
 
 - (void)dy_didMoveToWindow {
-    // 交换后 dy_didMoveToWindow 已指向原始 didMoveToWindow，直接调用即执行原逻辑
+    // 交换后此 selector 指向 UIKit 原始 didMoveToWindow。
     [self dy_didMoveToWindow];
     if (!self.window) return;
-    @try {
-        // 极速白名单：所有苹果原生 UI 组件直接放行（不跑字符串匹配/几何计算）。
-        // ① 性能：抖音里数以万计的 UILabel/UIImageView 不再进 DYHitKind；
-        // ② 防套娃：我们玻璃内部的 _fxView(UIVisualEffectView)/_tintView 也是 UI* 前缀，
-        //    在此直接跳过，彻底杜绝"玻璃内部再套玻璃"的无限递归。
-        // 抖音业务组件通常以 AWE/DUX 等自定义前缀开头，不受影响。
-        NSString *cls = NSStringFromClass(self.class);
-        if ([cls hasPrefix:@"UI"] || [cls hasPrefix:@"_UI"]) return;
 
-        NSInteger kind = DYHitKind(self);
-        if (kind > 0) DYApplyGlassToView(self, kind);
-    } @catch (__unused NSException *e) {
-        // 任何异常都吞掉：插件可以无效果，但绝不能让抖音闪退
-    }
+    DYTryApplyGlass(self);
+
+    // 抖音 41.x 的部分业务容器在 didMoveToWindow 时尚未完成 AutoLayout，
+    // 首次 bounds/frame 可能为零或临时值。布局完成后再复查，避免顶部栏漏识别、
+    // 侧边按钮在初始尺寸下误判。弱引用避免延迟任务延长视图生命周期。
+    __weak UIView *weakView = self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.18 * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{
+        DYTryApplyGlass(weakView);
+    });
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.55 * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{
+        DYTryApplyGlass(weakView);
+    });
 }
 
 @end
