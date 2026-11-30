@@ -83,12 +83,8 @@ void DYResetStalePrefs(void) {
                 changed = YES;
             }
         }
-        // 总开关必须为开——残留 Enabled=NO 会把整个插件关掉（表现就是"全无玻璃"）
-        NSNumber *en = d[@"Enabled"];
-        if (![en isKindOfClass:[NSNumber class]] || ![en boolValue]) {
-            d[@"Enabled"] = @YES;
-            changed = YES;
-        }
+        // 不覆盖 Enabled：用户主动关闭插件时必须尊重该设置。
+        // DYGlobalEnabled() 已在缺省时回退为 YES，无需写入强制值。
         if (changed) {
             [d writeToFile:path atomically:YES];
             sCache = nil; // 让缓存重新读取
