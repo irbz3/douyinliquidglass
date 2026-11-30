@@ -39,10 +39,19 @@ static NSInteger DYHitKind(UIView *v) {
 
     if (decision == -1) return 0;
 
-    // 只启用右侧按钮识别，不启用顶部和底部几何识别
+    // 顶部导航栏：使用受限几何条件补充类名白名单，避免抖音版本更换私有类名后完全不显示。
+    if (DYHeuristicTopBar(v)) {
+        if (DYDebugEnabled())
+            NSLog(@"[DouyinLiquidGlass] 命中(顶部导航几何): %@ frame=%@", cls,
+                  NSStringFromCGRect([v convertRect:v.bounds toView:v.window]));
+        return 3;
+    }
+
+    // 右侧按钮识别：保留小尺寸、靠右、垂直中段的限制。
     if (DYHeuristicSideButton(v)) {
         if (DYDebugEnabled())
-            NSLog(@"[DouyinLiquidGlass] 命中(右侧按钮启发式): %@", cls);
+            NSLog(@"[DouyinLiquidGlass] 命中(右侧按钮启发式): %@ frame=%@", cls,
+                  NSStringFromCGRect([v convertRect:v.bounds toView:v.window]));
         return 4;
     }
 
