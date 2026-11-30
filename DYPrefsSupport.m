@@ -326,7 +326,7 @@ BOOL DYHeuristicBottomBar(UIView *view) {
 BOOL DYHeuristicTopBar(UIView *view) {
     // 0.5.3 默认关闭：AWEFeedViewCell 在 cell 创建早期 frame 是顶部细条时
     // 会命中此判定，把整个视频背景套上玻璃。顶部导航走精准类名白名单。
-    if (!DYBool(@"TopHeuristic", NO)) return NO;
+    if (!DYBool(@"TopHeuristic", YES)) return NO;
     if (!view.window) return NO;
     CGRect f = view.bounds;
     if (f.size.width < 250.0 || f.size.height < 20.0 || f.size.height > 100.0) return NO;
