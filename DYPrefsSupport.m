@@ -159,7 +159,7 @@ BOOL DYHeuristicsEnabled(void) {
     // v0.5.9：重新启用几何启发式（仅右侧按钮 SideHeuristic 默认 YES，底部/顶部默认 NO）。
     // 右侧点赞/评论/收藏/分享类名抓不准（40.x 一直在变），几何识别右缘小方块是
     // 唯一稳妥路径；配合 DYGlassInjector 的"含图标+小尺寸"护栏，不会误盖大容器。
-    return YES;
+    return NO;
 }
 
 BOOL DYFloatingEnabled(void) {
