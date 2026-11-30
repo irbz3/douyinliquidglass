@@ -24,37 +24,30 @@ static NSInteger DYHitKind(UIView *v) {
     if (!v || !v.window) return 0;
     if (!DYGlobalEnabled()) return 0;
 
-    // 关键防线：绝不能给玻璃层/阴影/标签自己再套玻璃（否则递归崩溃）
     if (DYIsInternalView(v)) return 0;
 
     NSString *cls = NSStringFromClass(v.class);
     if (!cls.length) return 0;
 
     NSInteger decision = DYClassDecision(cls);
-    if (decision == 1) {
-        if (DYDebugEnabled()) NSLog(@"[DouyinLiquidGlass] 命中(类名): %@", cls);
-        return 1;   // 类名命中（白名单/子串）
-    }
-    if (decision == -1) return 0;   // 被排除，连启发式也不看
 
-    // 类名未命中 → 几何启发式（底部栏 / 顶部导航 / 右侧悬浮按钮）
-    if (DYHeuristicsEnabled()) {
-        if (DYHeuristicBottomBar(v)) {
-            if (DYDebugEnabled()) NSLog(@"[DouyinLiquidGlass] 命中(底栏启发式): %@", cls);
-            return 2;
-        }
-        if (DYHeuristicTopBar(v)) {
-            if (DYDebugEnabled()) NSLog(@"[DouyinLiquidGlass] 命中(顶部导航启发式): %@", cls);
-            return 3;
-        }
-        if (DYHeuristicSideButton(v)) {
-            if (DYDebugEnabled()) NSLog(@"[DouyinLiquidGlass] 命中(右侧按钮启发式): %@", cls);
-            return 4;
-        }
+    if (decision == 1) {
+        if (DYDebugEnabled())
+            NSLog(@"[DouyinLiquidGlass] 命中(类名): %@", cls);
+        return 1;
     }
+
+    if (decision == -1) return 0;
+
+    // 只启用右侧按钮识别，不启用顶部和底部几何识别
+    if (DYHeuristicSideButton(v)) {
+        if (DYDebugEnabled())
+            NSLog(@"[DouyinLiquidGlass] 命中(右侧按钮启发式): %@", cls);
+        return 4;
+    }
+
     return 0;
 }
-
 #pragma mark - 轻量全局入口（只 Hook didMoveToWindow，每视图一次，成本极低）
 
 @interface UIView (DouyinLiquidGlass)
