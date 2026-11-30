@@ -2,13 +2,17 @@ name: Build
 
 on:
   push:
+    branches:
+      - main
   workflow_dispatch:
 
 jobs:
   build:
-  runs-on: macos-latest
+    name: Build iOS Tweak
+    runs-on: macos-latest
+
     steps:
-      - name: Checkout project
+      - name: Checkout source
         uses: actions/checkout@v4
 
       - name: Checkout Theos
@@ -29,18 +33,14 @@ jobs:
       - name: Install dependencies
         run: brew install make xz ldid
 
-      - name: Build package (rootful)
+      - name: Build package
         run: |
-          export THEOS=$PWD/theos
+          export THEOS="$GITHUB_WORKSPACE/theos"
           gmake clean package FINALPACKAGE=1
 
-      - name: Build package (rootless)
-        run: |
-          export THEOS=$PWD/theos
-          gmake clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
-
-      - name: Upload artifacts
+      - name: Upload packages
         uses: actions/upload-artifact@v4
         with:
-          name: deb
+          name: DouyinLiquidGlass
           path: packages/*.deb
+          if-no-files-found: error
