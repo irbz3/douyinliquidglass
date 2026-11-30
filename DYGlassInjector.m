@@ -10,6 +10,8 @@
 static const void *kGlassKey       = &kGlassKey;    // DYGlassView
 static const void *kKindKey        = &kKindKey;     // NSNumber(命中类别)
 static const void *kBgColorKey     = &kBgColorKey;  // 目标原始 backgroundColor
+static const void *kLayerBgColorKey = &kLayerBgColorKey; // 目标原始 layer.backgroundColor
+static const void *kMasksKey        = &kMasksKey; // 目标原始 layer.masksToBounds
 static const void *kHiddenViewsKey = &kHiddenViewsKey; // 被隐藏的背景子视图
 static const void *kHiddenLayersKey= &kHiddenLayersKey;// 被隐藏的背景图层
 static const void *kShadowKey      = &kShadowKey;   // 阴影视图（存在 target 上）
@@ -428,6 +430,11 @@ void DYSyncGlassGeometry(UIView *target) {
 
 static void DYInstallGlass(UIView *target, NSInteger kind) {
     if (DYGlassForTarget(target)) return;
+
+    if (!objc_getAssociatedObject(target, kMasksKey)) {
+        objc_setAssociatedObject(target, kMasksKey, @(target.layer.masksToBounds),
+                                 OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
 
     DYGlassView *glass = [[DYGlassView alloc] initWithFrame:target.bounds
                                                      source:NSStringFromClass(target.class)];
